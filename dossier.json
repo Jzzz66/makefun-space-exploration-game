@@ -1,0 +1,13 @@
+{
+  "title": "Starward Drift",
+  "genre": "space exploration",
+  "loop": "fly, scan planets, land, collect ore, log anomaly signals, refuel at the station",
+  "controls": "WASD/arrows fly, Shift scan, E land/collect, R refuel",
+  "win": "log 3 anomaly signals and return to Meridian Station",
+  "shown_in_screenshots": [
+    "ship on star map",
+    "named planets worth reaching",
+    "fuel/science/ore figures",
+    "discovery log"
+  ]
+}
