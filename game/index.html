@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Starward Drift — Space Exploration</title>
+<style>body{margin:0;background:#050914;color:#dbe7ff;font-family:system-ui,sans-serif}canvas{display:block;margin:0 auto;background:#081226}#hud{width:960px;margin:6px auto;font-size:14px}#log{height:90px;overflow:auto;background:#0b1730;padding:6px;border:1px solid #24406e}</style></head>
+<body><canvas id="c" width="960" height="600"></canvas>
+<div id="hud"><div id="stats"></div><div id="log"></div><div>Controls: WASD/arrows fly · Shift scan · E land/collect · R refuel at station · Goal: log 3 anomaly signals, then return to the station.</div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let seed=1234567;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const planets=[];const names=['Kepler Vale','Ashen Moon','Verdant Ring','Cinder Shoal','Glass Reef','Silent Harbor','Ember Giant','Frost Anvil'];
+for(let i=0;i<8;i++)planets.push({name:names[i],x:80+rnd()*800,y:70+rnd()*440,r:14+rnd()*20,hue:Math.floor(rnd()*360),scanned:false,landed:false,anomaly:i<3,ore:2+Math.floor(rnd()*5)});
+const station={x:480,y:300};
+let ship={x:480,y:340,vx:0,vy:0},fuel=100,science=0,ore=0,signals=0,over=false,won=false;
+const logEl=document.getElementById('log'),stats=document.getElementById('stats');
+const log=[];function addLog(t){log.unshift(t);logEl.innerHTML=log.slice(0,8).join('<br>')}
+addLog('Undocked from Meridian Station. Find 3 anomaly signals.');
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Shift')scan();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='r')refuel()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function near(p,d){return Math.hypot(ship.x-p.x,ship.y-p.y)<d}
+function scan(){const p=planets.find(p=>near(p,90)&&!p.scanned);if(!p)return;p.scanned=true;science+=10;addLog('Scanned '+p.name+': '+(p.anomaly?'anomaly signal detected!':'ore deposits mapped.'));if(p.anomaly){signals++;addLog('Anomaly signal '+signals+'/3 logged.')}}
+function interact(){const p=planets.find(p=>near(p,50));if(!p||!p.scanned)return;if(!p.landed){p.landed=true;addLog('Landed on '+p.name+'. Rover deployed.')}else if(p.ore>0){p.ore--;ore++;science+=3;addLog('Collected ore from '+p.name+'. Cargo: '+ore)}}
+function refuel(){if(near(station,60)){fuel=100;addLog('Refueled at Meridian Station.');if(signals>=3&&!won){won=true;addLog('All signals delivered. Expedition complete!')}}}
+function step(){if(over)return;const a=0.12;if(keys['w']||keys['arrowup'])ship.vy-=a;if(keys['s']||keys['arrowdown'])ship.vy+=a;if(keys['a']||keys['arrowleft'])ship.vx-=a;if(keys['d']||keys['arrowright'])ship.vx+=a;ship.vx*=0.98;ship.vy*=0.98;ship.x=Math.max(10,Math.min(950,ship.x+ship.vx));ship.y=Math.max(10,Math.min(590,ship.y+ship.vy));if(Math.abs(ship.vx)+Math.abs(ship.vy)>0.2)fuel-=0.03;if(fuel<=0){fuel=0;over=true;addLog('Out of fuel. Expedition lost.')}
+x.clearRect(0,0,960,600);for(let i=0;i<120;i++){x.fillStyle='#ffffff22';x.fillRect((i*97)%960,(i*57)%600,2,2)}
+x.fillStyle='#ffd166';x.beginPath();x.arc(station.x,station.y,10,0,7);x.fill();x.fillStyle='#fff';x.fillText('Meridian Station',station.x+14,station.y);
+for(const p of planets){x.fillStyle='hsl('+p.hue+',70%,55%)';x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.fillStyle='#dbe7ff';x.fillText(p.scanned?p.name:'Unknown signal',p.x+p.r+4,p.y);if(p.anomaly&&p.scanned){x.strokeStyle='#ff5d8f';x.beginPath();x.arc(p.x,p.y,p.r+6,0,7);x.stroke()}}
+x.save();x.translate(ship.x,ship.y);x.rotate(Math.atan2(ship.vy,ship.vx)+Math.PI/2);x.fillStyle='#7bf1a8';x.beginPath();x.moveTo(0,-12);x.lineTo(7,9);x.lineTo(-7,9);x.closePath();x.fill();x.restore();
+stats.textContent='Fuel '+fuel.toFixed(0)+' · Science '+science+' · Ore '+ore+' · Anomaly signals '+signals+'/3'+(won?' · EXPEDITION COMPLETE':'');
+requestAnimationFrame(step)}step();
+</script></body></html>
